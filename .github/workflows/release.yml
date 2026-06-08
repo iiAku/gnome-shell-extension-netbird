@@ -19,7 +19,7 @@ jobs:
           sudo apt-get install -y libglib2.0-bin zip jq
 
       - name: Fetch tags
-        run: git fetch --tags
+        run: git fetch --tags --force
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
