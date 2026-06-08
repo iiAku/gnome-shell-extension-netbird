@@ -402,9 +402,14 @@ class NetbirdIndicatorClass extends PanelMenu.Button {
             if (this._destroyed) return;
             this._applyState(status.state, status.fqdn ?? status.ip ?? null);
         } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
-            console.error(`${ExtensionLogPrefix} refresh failed: ${msg}`);
-            this._copyErrorReport(e);
+            // Status polls every few seconds; only emit the full diagnostic
+            // report once per failure episode to avoid flooding the journal.
+            if (this._currentState === NetbirdState.Error) {
+                const msg = e instanceof Error ? e.message : String(e);
+                console.debug(`${ExtensionLogPrefix} refresh still failing: ${msg}`);
+            } else {
+                this._logErrorReport("refresh failed", e);
+            }
             this._applyState(NetbirdState.Error, null);
         }
     }
@@ -543,19 +548,13 @@ class NetbirdIndicatorClass extends PanelMenu.Button {
             ? UiLabels.NotificationFailedConnect
             : UiLabels.NotificationFailedDisconnect;
         const msg = e instanceof NetbirdError ? e.message : fallback;
-        this._copyErrorReport(e);
-        this._notifyError(UiLabels.NotificationTitle, UiLabels.NotificationErrorCopied(msg));
-        console.error(`${ExtensionLogPrefix} ${connecting ? "up" : "down"} failed: ${msg}`);
+        this._logErrorReport(`${connecting ? "up" : "down"} failed`, e);
+        this._notifyError(UiLabels.NotificationTitle, UiLabels.NotificationErrorLogged(msg));
     }
 
-    private _copyErrorReport(error: unknown): void {
-        try {
-            const report = formatErrorReport(error, this._errorContext());
-            this._copyToClipboard(report);
-        } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
-            console.debug(`${ExtensionLogPrefix} failed to copy error report: ${msg}`);
-        }
+    private _logErrorReport(label: string, error: unknown): void {
+        const report = formatErrorReport(error, this._errorContext());
+        console.error(`${ExtensionLogPrefix} ${label}:\n${report}`);
     }
 
     private _notifyLogin(url: string): void {
@@ -668,10 +667,6 @@ class NetbirdIndicatorClass extends PanelMenu.Button {
             os: GLib.get_os_info("PRETTY_NAME") ?? "unknown",
             state: this._currentState,
         };
-    }
-
-    private _copyToClipboard(text: string): void {
-        St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text);
     }
 
     private _notificationsEnabled(): boolean {
