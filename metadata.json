@@ -9,7 +9,7 @@
     "49",
     "50"
   ],
-  "version": 2,
+  "version": 3,
   "url": "https://github.com/iiAku/gnome-shell-extension-netbird",
   "settings-schema": "org.gnome.shell.extensions.netbird-status",
   "gettext-domain": "netbird-status"
