@@ -158,7 +158,8 @@ export const UiLabels = {
     NotificationLoginRequired: "NetBird login required",
     NotificationFailedConnect: "Failed to connect",
     NotificationFailedDisconnect: "Failed to disconnect",
-    NotificationErrorCopied: (msg: string) => `${msg}\n\nError details copied to clipboard.`,
+    NotificationErrorLogged: (msg: string) =>
+        `${msg}\n\nError details written to the system journal (journalctl --user).`,
     NotificationOpeningBrowser: (url: string) => `Opening browser: ${url}`,
     NotificationFailedBrowser: (msg: string) => `Failed to open browser: ${msg}`,
 } as const;
