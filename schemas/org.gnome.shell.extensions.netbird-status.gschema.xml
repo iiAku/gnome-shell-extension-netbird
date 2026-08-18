@@ -15,7 +15,7 @@
       <default>60</default>
       <range min="3" max="300"/>
       <summary>Status poll interval (seconds)</summary>
-      <description>Safety-net poll for NetBird status. The extension already reacts instantly to WireGuard interface changes (sysfs inotify) and refreshes on menu open, so this can safely be long.</description>
+      <description>Safety-net poll for NetBird status. The extension already reacts instantly to WireGuard interface changes (NetworkManager D-Bus) and refreshes on menu open, so this can safely be long.</description>
     </key>
     <key name="connect-on-startup" type="b">
       <default>false</default>

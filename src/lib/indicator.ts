@@ -18,16 +18,16 @@ import { formatErrorReport, type ErrorContext } from "./error-report.js";
 import { SettingsKeys } from "./settings.js";
 import {
     Defaults,
+    DeviceEventDebounceMs,
     DotAssets,
     ExtensionLogPrefix,
     ExternalUrls,
-    FileMonitorSignalChanged,
     IconAssets,
     IconSubdir,
-    InterfaceEventDebounceMs,
     MenuOpenPollIntervalS,
     MenuSignalActivate,
     MenuSignalOpenStateChanged,
+    NmBus,
     PollMode,
     type PollModeValue,
     PanelIconSize,
@@ -37,7 +37,6 @@ import {
     StatusDotSize,
     StatusIconStyleClass,
     SwitchSignalToggled,
-    SysNetPath,
     UiLabels,
 } from "./constants.js";
 
@@ -90,8 +89,8 @@ class NetbirdIndicatorClass extends PanelMenu.Button {
     private _pollSourceId: number | null = null;
     private _pollMode: PollModeValue = PollMode.Idle;
     private _settingsChangedId: number | null = null;
-    private _interfaceMonitor: Gio.FileMonitor | null = null;
-    private _interfaceMonitorSignalId: number = 0;
+    private _systemBus: Gio.DBusConnection | null = null;
+    private _nmSubscriptionId: number = 0;
     private _debounceSourceId: number | null = null;
     private _menuOpenSignalId: number = 0;
     private _busy: boolean = false;
@@ -263,10 +262,10 @@ class NetbirdIndicatorClass extends PanelMenu.Button {
             this._restartPolling();
         });
 
-        // React instantly to WireGuard interface changes (inotify on sysfs).
-        // This is the push-style path — no periodic subprocess needed to
-        // notice netbird going up or down.
-        this._startInterfaceMonitor();
+        // React instantly to WireGuard interface changes via NetworkManager
+        // D-Bus signals. NM emits DeviceAdded / DeviceRemoved when kernel
+        // interfaces appear or disappear — including unmanaged ones like wt0.
+        this._startDeviceMonitor();
 
         // Refresh the moment the user opens the menu, and fast-poll while the
         // menu is visible so transitional states (Connecting → Connected) feel
@@ -292,22 +291,26 @@ class NetbirdIndicatorClass extends PanelMenu.Button {
         void this._refreshDaemonVersion();
     }
 
-    private _startInterfaceMonitor(): void {
+    private _startDeviceMonitor(): void {
         try {
-            const sysNet = Gio.File.new_for_path(SysNetPath);
-            this._interfaceMonitor = sysNet.monitor_directory(Gio.FileMonitorFlags.NONE, null);
-            this._interfaceMonitorSignalId = this._interfaceMonitor.connect(
-                FileMonitorSignalChanged,
-                () => {
-                    this._scheduleDebouncedRefresh();
-                },
+            this._systemBus = Gio.bus_get_sync(Gio.BusType.SYSTEM, null);
+            const cb = (): void => {
+                this._scheduleDebouncedRefresh();
+            };
+            this._nmSubscriptionId = this._systemBus.signal_subscribe(
+                NmBus.Name,
+                NmBus.Interface,
+                null,
+                NmBus.Path,
+                null,
+                Gio.DBusSignalFlags.NONE,
+                cb,
             );
         } catch (e) {
-            // BOUNDARY: sysfs inotify is best-effort. If it fails (unusual
-            // kernel, container without /sys/class/net, etc.), fall back to
-            // periodic polling only.
+            // BOUNDARY: NM D-Bus is best-effort. If it fails (no NM, container,
+            // etc.), fall back to periodic polling only.
             const msg = e instanceof Error ? e.message : String(e);
-            console.debug(`${ExtensionLogPrefix} interface monitor unavailable: ${msg}`);
+            console.debug(`${ExtensionLogPrefix} device monitor unavailable: ${msg}`);
         }
     }
 
@@ -318,7 +321,7 @@ class NetbirdIndicatorClass extends PanelMenu.Button {
         }
         this._debounceSourceId = GLib.timeout_add(
             GLib.PRIORITY_DEFAULT,
-            InterfaceEventDebounceMs,
+            DeviceEventDebounceMs,
             () => {
                 this._debounceSourceId = null;
                 if (!this._destroyed) void this._refresh();
@@ -690,14 +693,11 @@ class NetbirdIndicatorClass extends PanelMenu.Button {
             GLib.Source.remove(this._debounceSourceId);
             this._debounceSourceId = null;
         }
-        if (this._interfaceMonitor && this._interfaceMonitorSignalId !== 0) {
-            this._interfaceMonitor.disconnect(this._interfaceMonitorSignalId);
-            this._interfaceMonitorSignalId = 0;
+        if (this._systemBus && this._nmSubscriptionId !== 0) {
+            this._systemBus.signal_unsubscribe(this._nmSubscriptionId);
+            this._nmSubscriptionId = 0;
         }
-        if (this._interfaceMonitor) {
-            this._interfaceMonitor.cancel();
-            this._interfaceMonitor = null;
-        }
+        this._systemBus = null;
         if (this._menuOpenSignalId !== 0) {
             (this.menu as PopupMenu.PopupMenu).disconnect(this._menuOpenSignalId);
             this._menuOpenSignalId = 0;

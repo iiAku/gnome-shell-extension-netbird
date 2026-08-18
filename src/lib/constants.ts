@@ -17,15 +17,21 @@ export const TimeoutsMs = {
     LoginSuppress: 10_000,
 } as const;
 
-// Debounce window for sysfs interface-monitor events. Several inotify events
-// typically fire in quick succession when an interface comes up or down
-// (add, set MAC, set flags, rename, etc.); we collapse them into one refresh.
-export const InterfaceEventDebounceMs = 300 as const;
+// Debounce window for D-Bus device-monitor events. NetworkManager may emit
+// several signals in quick succession when an interface comes up or down;
+// we collapse them into one refresh.
+export const DeviceEventDebounceMs = 300 as const;
 
-// Sysfs directory — each network interface is a child of this directory,
-// including the WireGuard interface netbird brings up (`wt0` by default).
-// Inotify on sysfs is reliable for directory-level CREATE/DELETE events.
-export const SysNetPath = "/sys/class/net";
+// NetworkManager D-Bus coordinates. NM emits DeviceAdded / DeviceRemoved on
+// the system bus when kernel interfaces appear or disappear — including
+// unmanaged ones like netbird's WireGuard interface (`wt0`).
+export const NmBus = {
+    Name: "org.freedesktop.NetworkManager",
+    Path: "/org/freedesktop/NetworkManager",
+    Interface: "org.freedesktop.NetworkManager",
+    DeviceAdded: "DeviceAdded",
+    DeviceRemoved: "DeviceRemoved",
+} as const;
 
 // Fast poll cadence while the menu is open — the user is actively looking at
 // the UI, so we want near-realtime updates for transitional states.
@@ -39,9 +45,7 @@ export const PollMode = {
 } as const;
 export type PollModeValue = (typeof PollMode)[keyof typeof PollMode];
 
-// Signal names for PopupMenu open-state-changed + Gio.FileMonitor changed.
 export const MenuSignalOpenStateChanged = "open-state-changed" as const;
-export const FileMonitorSignalChanged = "changed" as const;
 
 export const Binary = "netbird" as const;
 
