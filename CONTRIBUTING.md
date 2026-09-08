@@ -1,3 +1,8 @@
+> [!WARNING]
+> **This project is deprecated, unmaintained and archived.** Contributions are no longer accepted.
+> Use the [official NetBird desktop app](https://docs.netbird.io/get-started/install/linux) instead.
+> The CI and release workflows described below have been removed.
+
 # Contributing
 
 Thanks for your interest in contributing! This project is a GNOME Shell extension written in TypeScript and bundled with Bun.

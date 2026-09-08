@@ -1,7 +1,7 @@
 {
   "uuid": "netbird-status@iiaku",
-  "name": "NetBird Status (Unofficial)",
-  "description": "Unofficial NetBird panel indicator for GNOME Shell. Shows connection state with a colored status dot, one-click connect/disconnect, self-hosted URL support, and quick access to common `netbird up` flags. Not affiliated with NetBird GmbH.",
+  "name": "[DEPRECATED] NetBird Status (Unofficial)",
+  "description": "DEPRECATED and unmaintained. Use the official NetBird desktop app instead (NetBird v0.75.0+ ships a full desktop client with a system tray); on GNOME, enable gnome-shell-extension-appindicator. See https://docs.netbird.io/get-started/install/linux . Previously: an unofficial NetBird panel indicator for GNOME Shell. Not affiliated with NetBird GmbH.",
   "shell-version": [
     "46",
     "47",
