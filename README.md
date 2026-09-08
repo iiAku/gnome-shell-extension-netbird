@@ -15,6 +15,41 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
 </p>
 
+> [!WARNING]
+> ## ⚠️ Deprecated — use the official NetBird desktop app
+>
+> **This extension is no longer maintained. There will be no further releases.**
+>
+> NetBird shipped a Linux systray as far back as [v0.6.0](https://github.com/netbirdio/netbird/releases/tag/v0.6.0) (May 2022), but it was a minimal Fyne tray menu — which is why this extension existed.
+> That gap closed with [**NetBird v0.75.0**](https://github.com/netbirdio/netbird/releases/tag/v0.75.0) (23 July 2026), a complete rewrite of the desktop client as a Wails v3 app with a **new system tray using per-platform, theme-aware icons**, a real connection view, exit-node switcher, peers and networks browser, profile management, full settings and debug-bundle creation.
+>
+> The official client now does everything this extension did, and much more. **Use it instead:**
+>
+> - [NetBird desktop app overview](https://docs.netbird.io/client/desktop-app)
+> - [Linux installation guide](https://docs.netbird.io/get-started/install/linux)
+>
+> ### GNOME users: one extra step
+>
+> The official tray uses the D-Bus **StatusNotifierItem** protocol, which GNOME does not implement natively. Install and enable the AppIndicator support extension:
+>
+> ```bash
+> # Fedora / RHEL
+> sudo dnf install gnome-shell-extension-appindicator
+> # Debian / Ubuntu
+> sudo apt install gnome-shell-extension-appindicator
+>
+> gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com
+> ```
+>
+> Then restart GNOME Shell (`Alt+F2` > `r` > Enter on X11) or log out and back in on Wayland.
+>
+> ### Caveats worth knowing
+>
+> The `netbird-ui` desktop app needs **GTK 4.10+ and WebKitGTK 6.0** (Ubuntu 24.04+, Debian 13+, Fedora 43+, RHEL/AlmaLinux/Rocky 10+ with EPEL) and is packaged for **x86_64 only**. On older distributions or on arm64, use the `netbird` CLI. Since [v0.76.2](https://github.com/netbirdio/netbird/releases/tag/v0.76.2) a legacy GTK3 UI package is also available for distros without WebKitGTK 6.0.
+>
+> This repository stays online for reference. Existing installs keep working, but they will not receive updates.
+
+
 ---
 
 A lightweight panel indicator that lets you monitor and control your NetBird VPN connection directly from the GNOME Shell top bar.
@@ -35,7 +70,7 @@ A lightweight panel indicator that lets you monitor and control your NetBird VPN
 - Self-hosted support — works with custom management URLs (Zitadel, Keycloak, etc.)
 - Feature flags toggled live — Allow SSH, Rosenpass, Lazy Connections, Block Inbound reconnect transparently without manual cycling
 - Instant status detection via sysfs inotify on WireGuard interface changes
-- Error reports copied to clipboard with full context (versions, OS, session type, stack trace) for easy GitHub issue filing
+- Error reports written to the systemd journal with full context (versions, OS, session type, stack trace)
 - Debug bundle generation from the menu
 - Written in TypeScript, bundled with Bun, zero runtime dependencies
 
@@ -45,11 +80,16 @@ A lightweight panel indicator that lets you monitor and control your NetBird VPN
 - `netbird` CLI installed and the daemon running (`systemctl status netbird`)
 - Your user must be able to run `netbird status` without `sudo` (NetBird daemon socket permissions)
 
-## Install
+## Install (deprecated)
 
-### From extensions.gnome.org
+> Please install the [official NetBird desktop app](https://docs.netbird.io/get-started/install/linux) instead. The instructions below remain only for people already running this extension or building it from source.
 
-Install directly from the [GNOME Extensions](https://extensions.gnome.org/) marketplace — search for **NetBird Status** or visit the extension page. This is the easiest method and handles updates automatically.
+### Uninstall
+
+```bash
+gnome-extensions disable netbird-status@iiaku
+gnome-extensions uninstall netbird-status@iiaku
+```
 
 ### From zip
 
@@ -128,11 +168,17 @@ ls -l /var/run/netbird.sock
 
 ### SSO browser never opens
 
-Run `netbird up` directly from a terminal. The extension parses the first `http://` or `https://` URL from stdout/stderr. If your identity provider embeds the URL differently, please [file an issue](https://github.com/iiAku/gnome-shell-extension-netbird/issues/new?template=bug_report.yml).
+Run `netbird up` directly from a terminal. The extension parses the first `http://` or `https://` URL from stdout/stderr. If your identity provider embeds the URL differently, this extension cannot help — it is unmaintained. Use the [official NetBird desktop app](https://docs.netbird.io/client/desktop-app).
 
 ### Reporting errors
 
-When an error occurs, the extension automatically copies a detailed error report to your clipboard. Paste it directly into a [GitHub issue](https://github.com/iiAku/gnome-shell-extension-netbird/issues/new?template=bug_report.yml) — it includes your extension version, daemon version, GNOME Shell version, OS, session type, and stack trace.
+When an error occurs, the extension logs a detailed report to the systemd journal — extension version, daemon version, GNOME Shell version, OS, session type, and stack trace. Read it with:
+
+```bash
+journalctl -f -o cat /usr/bin/gnome-shell
+```
+
+Issues on this repository are no longer monitored. For problems with the official client, use the [NetBird issue tracker](https://github.com/netbirdio/netbird/issues).
 
 ## Development
 
